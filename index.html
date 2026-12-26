@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cash-Flow – Salary &amp; Expense Tracker</title>
+    <!-- Chart.js + jsPDF (loaded as classic scripts, then exposed via window) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <!-- Stylesheet for the whole dashboard -->
+    <link rel="stylesheet" href="style.css" />
+    <meta property="og:image" content="https://bolt.new/static/og_default.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://bolt.new/static/og_default.png">
+  </head>
+  <body>
+    <!-- ============================================ -->
+    <!-- HEADER: app name, subtitle and navigation    -->
+    <!-- ============================================ -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <h1 class="brand-name">Cash-Flow</h1>
+          <p class="brand-subtitle">Manage your money smarter.</p>
+        </div>
+        <div class="header-actions">
+          <!-- Currency toggle (loaded from a free API, no key needed) -->
+          <label for="currency-select" class="currency-label">Currency</label>
+          <select id="currency-select" class="currency-select">
+            <option value="USD" selected>USD $</option>
+            <option value="INR">INR ₹</option>
+            <option value="EUR">EUR €</option>
+            <option value="GBP">GBP £</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Critical warning banner (hidden by default) -->
+      <div id="alert-banner" class="alert-banner hidden" role="alert">
+        <strong>Warning:</strong> your remaining balance is below 10% of your
+        total salary.
+      </div>
+
+      <!-- ============================================ -->
+      <!-- SALARY SECTION: set the monthly salary       -->
+      <!-- ============================================ -->
+      <section id="salary" class="card salary-card" aria-labelledby="salary-title">
+        <h2 id="salary-title" class="section-title">Monthly Salary</h2>
+        <p class="section-hint">Enter your monthly income to start tracking.</p>
+        <form id="salary-form" class="salary-form" novalidate>
+          <div class="input-group">
+            <label for="salary-input" class="input-label">Salary</label>
+            <div class="input-wrapper">
+              <span class="currency-symbol" data-currency-symbol>$</span>
+              <input
+                type="number"
+                id="salary-input"
+                name="salary"
+                class="input-field"
+                placeholder="e.g. 3500"
+                min="0"
+                step="0.01"
+              />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Set Salary</button>
+        </form>
+        <p id="salary-error" class="field-error hidden" role="alert"></p>
+      </section>
+
+      <!-- ============================================ -->
+      <!-- FINANCIAL SUMMARY: three stat cards          -->
+      <!-- ============================================ -->
+      <section id="summary" class="summary-grid" aria-label="Financial summary">
+        <article class="card summary-card">
+          <p class="summary-label">Total Salary</p>
+          <p id="summary-salary" class="summary-value">$0.00</p>
+        </article>
+        <article class="card summary-card">
+          <p class="summary-label">Total Expenses</p>
+          <p id="summary-expenses" class="summary-value expenses">$0.00</p>
+        </article>
+        <article class="card summary-card">
+          <p class="summary-label">Remaining Balance</p>
+          <p id="summary-balance" class="summary-value balance">$0.00</p>
+        </article>
+      </section>
+
+      <!-- ============================================ -->
+      <!-- ADD EXPENSE: name, amount and add button     -->
+      <!-- ============================================ -->
+      <section id="add-expense" class="card" aria-labelledby="add-expense-title">
+        <h2 id="add-expense-title" class="section-title">Add Expense</h2>
+        <p class="section-hint">Keep track of everything you spend.</p>
+        <form id="expense-form" class="expense-form" novalidate>
+          <div class="input-group">
+            <label for="expense-name" class="input-label">Expense Name</label>
+            <input
+              type="text"
+              id="expense-name"
+              name="expense-name"
+              class="input-field"
+              placeholder="e.g. Groceries"
+            />
+          </div>
+          <div class="input-group">
+            <label for="expense-amount" class="input-label">Amount</label>
+            <div class="input-wrapper">
+              <span class="currency-symbol" data-currency-symbol>$</span>
+              <input
+                type="number"
+                id="expense-amount"
+                name="expense-amount"
+                class="input-field"
+                placeholder="e.g. 24.50"
+                min="0"
+                step="0.01"
+              />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Expense</button>
+        </form>
+        <p id="expense-error" class="field-error hidden" role="alert"></p>
+      </section>
+
+      <!-- ============================================ -->
+      <!-- EXPENSE HISTORY: table of past expenses      -->
+      <!-- ============================================ -->
+      <section id="history" class="card" aria-labelledby="history-title">
+        <div class="history-header">
+          <div>
+            <h2 id="history-title" class="section-title">Expense History</h2>
+            <p class="section-hint">All expenses are saved in your browser.</p>
+          </div>
+          <!-- Stretch goal: PDF report export -->
+          <button id="download-report" type="button" class="btn btn-secondary">
+            Download Report
+          </button>
+        </div>
+        <div class="table-wrapper">
+          <table class="expense-table">
+            <thead>
+              <tr>
+                <th scope="col">Expense Name</th>
+                <th scope="col">Amount</th>
+                <th scope="col">Date</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="expense-tbody">
+              <!-- Rows are rendered here by JavaScript -->
+            </tbody>
+          </table>
+          <p id="empty-message" class="empty-message hidden">
+            No expenses yet. Add your first one above.
+          </p>
+        </div>
+      </section>
+
+      <!-- ============================================ -->
+      <!-- VISUALIZATION: pie chart (Chart.js)          -->
+      <!-- Remaining Balance vs Total Expenses          -->
+      <!-- ============================================ -->
+      <section id="chart" class="card chart-card" aria-labelledby="chart-title">
+        <h2 id="chart-title" class="section-title">Expense Overview</h2>
+        <p class="section-hint">Remaining Balance vs Total Expenses.</p>
+        <div class="chart-layout">
+          <!-- Chart.js renders into this canvas -->
+          <div class="chart-holder">
+            <canvas id="finance-chart" width="220" height="220"></canvas>
+          </div>
+          <ul class="chart-legend">
+            <li><span class="legend-dot legend-remaining"></span> Remaining Balance</li>
+            <li><span class="legend-dot legend-expenses"></span> Total Expenses</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============================================ -->
+    <!-- FOOTER                                        -->
+    <!-- ============================================ -->
+    <footer class="site-footer">
+      <p>Cash-Flow &copy; 2026 &middot; Manage your money smarter.</p>
+    </footer>
+
+    <!-- Application logic (vanilla JS, no frameworks) -->
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
